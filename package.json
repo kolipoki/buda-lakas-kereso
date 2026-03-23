@@ -1,0 +1,17 @@
+{
+  "name": "buda-lakas-kereso",
+  "version": "1.0.0",
+  "description": "Automatikus budai lakás kereső AI elemzéssel - GitHub Pages",
+  "type": "module",
+  "scripts": {
+    "scrape": "node scraper.js",
+    "analyze": "node analyzer.js",
+    "build": "node generate-static.js",
+    "deploy": "npm run scrape && npm run analyze && npm run build"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "playwright": "^1.49.0",
+    "dotenv": "^16.4.5"
+  }
+}

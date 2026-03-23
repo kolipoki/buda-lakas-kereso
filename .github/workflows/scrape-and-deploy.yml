@@ -1,0 +1,65 @@
+name: Scrape and Deploy
+
+on:
+  # Run daily at 8 AM Budapest time
+  schedule:
+    - cron: '0 6 * * *'  # 8 AM Budapest = 6 AM UTC
+  
+  # Allow manual trigger
+  workflow_dispatch:
+  
+  # Run on push to main (for testing)
+  push:
+    branches: [ main ]
+
+jobs:
+  scrape-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 🔄 Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: 📥 Install dependencies
+        run: |
+          npm install
+          npx playwright install chromium
+          npx playwright install-deps chromium
+      
+      - name: 🕷️ Run scraper
+        run: npm run scrape
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      
+      - name: 🧠 Run AI analysis
+        run: npm run analyze
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      
+      - name: 🏗️ Generate static site
+        run: npm run build
+      
+      - name: 📊 Show statistics
+        run: |
+          echo "📈 Build statistics:"
+          echo "---"
+          if [ -f "data/analysis.json" ]; then
+            LISTINGS=$(jq length data/analysis.json)
+            echo "Total listings: $LISTINGS"
+          fi
+          echo "Build completed at: $(date)"
+      
+      - name: 🚀 Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs
+          publish_branch: gh-pages
+          commit_message: "🤖 Auto-update: ${{ github.event.head_commit.message || 'Scheduled scrape' }}"
